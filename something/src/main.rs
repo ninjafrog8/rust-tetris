@@ -1,6 +1,6 @@
 use std::cmp::PartialEq;
 use std::env::join_paths;
-use std::io;
+use std::{io, thread};
 use std::io::Write;
 
 use rand::Rng;
@@ -46,31 +46,39 @@ fn clear_terminal() {
 
 }
 
-use crossterm::event::{self, KeyCode, KeyEvent, Event};
+use crossterm::event::{self, KeyCode, KeyEvent, Event, KeyEventKind};
 use std::time::Duration;
 
 fn get_move() -> Option<Move> {
 
-    if event::poll(Duration::from_millis(10)).unwrap() {
+    let mut last_move = None;
 
-        if let Event::Key(KeyEvent { code, .. }) = event::read().unwrap() {
-            return match code {
-                KeyCode::Char('x') => Some(Move::Crash),
-                KeyCode::Char('s') => Some(Move::Down),
-                KeyCode::Char('d') => Some(Move::Right),
-                KeyCode::Char('a') => Some(Move::Left),
-                KeyCode::Char('q') => Some(Move::RotateCounterClockwise),
-                KeyCode::Char('w') => Some(Move::RotateClockwise),
+    while event::poll(Duration::from_secs(0)).unwrap() {
 
-                KeyCode::Left => Some(Move::Left),
-                KeyCode::Right => Some(Move::Right),
-                KeyCode::Down => Some(Move::Down),
-                _ => None,
-            };
+        if let Event::Key(key_event) = event::read().unwrap() {
+
+            if key_event.kind == KeyEventKind::Press {
+                last_move = match key_event.code {
+                    KeyCode::Char('x') => Some(Move::Crash),
+                    KeyCode::Char('s') => Some(Move::Down),
+                    KeyCode::Char('d') => Some(Move::Right),
+                    KeyCode::Char('a') => Some(Move::Left),
+                    KeyCode::Char('q') => Some(Move::RotateCounterClockwise),
+                    KeyCode::Char('w') => Some(Move::RotateClockwise),
+
+                    KeyCode::Left => Some(Move::Left),
+                    KeyCode::Right => Some(Move::Right),
+                    KeyCode::Down => Some(Move::Down),
+                    _ => last_move,
+                };
+
+            }
         }
     }
-    None
+
+    last_move
 }
+
 
 
 
@@ -234,9 +242,14 @@ impl Board {
                 self.cells[y] = self.cells[y - 1];
             }
 
-            self.cells[0] = [Cell::Empty; BOARD_WIDTH
-            ];
+            self.cells[0] = [Cell::Empty; BOARD_WIDTH];
+
+            self.print_board();
+
+            wait(50);
+
         }
+
     }
 
     fn new_shape(&mut self) {
@@ -276,6 +289,11 @@ impl Board {
 
 }
 
+
+fn wait(time : i32) {
+    thread::sleep(Duration::from_millis(time as u64));
+}
+
 fn main() {
 
     let mut board = Board::new();
@@ -285,6 +303,9 @@ fn main() {
     board.print_board();
 
     loop {
+
+        // thread::sleep(Duration::from_millis(100));
+        wait(200);
 
         if board.is_falling {
 
@@ -303,9 +324,13 @@ fn main() {
                     }
 
                     Move::RotateClockwise => board.rotate(true),
-                    Move::RotateCounterClockwise => board.rotate(false)
-                }
+                    Move::RotateCounterClockwise => board.rotate(false),
 
+                    // _ => {  }
+                }
+            }
+            else {
+                board.fall()
             }
 
             board.print_board();
@@ -321,6 +346,7 @@ fn main() {
 
             board.print_board();
 
+            wait(400);
 
             board.is_falling = true;
 
