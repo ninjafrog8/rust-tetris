@@ -8,7 +8,8 @@ use rand::Rng;
 #[derive(Copy, Clone, PartialEq)]
 enum Cell {
     Empty,
-    Filled
+    Filled,
+    Hint
 }
 
 
@@ -18,6 +19,7 @@ enum Move {
 }
 
 
+#[derive(Copy, Clone, PartialEq)]
 struct V2 {
     x : u32,
     y : u32
@@ -84,6 +86,16 @@ impl Board {
 
         let mut cells_copy = self.cells.clone();
 
+        let vx = self.pivot.x as i32;
+        let mut vy  = self.pivot.y as i32;
+
+        while self.is_empty(vx, vy) {
+
+            cells_copy[vy as usize][vx as usize] = Cell::Hint;
+            vy += 1;
+
+        }
+
         for v in &self.falling_cells {
 
             cells_copy[v.y as usize][v.x as usize] = Cell::Filled;
@@ -95,7 +107,8 @@ impl Board {
             for cell in row {
                 print!("{}", match cell {
                     Cell::Empty => ". ",
-                    Cell::Filled => "[]"
+                    Cell::Filled => "[]",
+                    Cell::Hint => "* "
                 });
             }
             println!();
@@ -258,16 +271,7 @@ fn main() {
 
     let mut board = Board::new();
 
-    // board.cells[0][10] = Cell::Filled;
-    // board.falling_cells.push(V2 {x:10, y:0 } );
-
-
     board.new_shape();
-
-    // board.print_board();
-
-    // board.fall();
-
 
     board.print_board();
 
@@ -299,22 +303,17 @@ fn main() {
 
         else {
 
-            // todo - clear the 'rows'
 
             board.cleanup();
-
 
             board.new_shape();
 
             board.print_board();
 
-            // todo - create random shapes
 
             board.is_falling = true;
 
         }
-
-    // clear_terminal();
 
     }
 
