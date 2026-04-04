@@ -25,9 +25,13 @@ struct V2 {
     y : u32
 }
 
+
+const BOARD_HEIGHT : usize = 20;
+const BOARD_WIDTH : usize = 10;
+
 struct Board {
 
-    cells: [[Cell; 20]; 30],
+    cells: [[Cell; BOARD_WIDTH]; BOARD_HEIGHT],
 
     falling_cells: Vec<V2>,
 
@@ -70,7 +74,7 @@ impl Board {
 
     fn new() -> Board {
         Board {
-            cells: [[Cell::Empty; 20]; 30],
+            cells: [[Cell::Empty; BOARD_WIDTH]; BOARD_HEIGHT],
 
             falling_cells: Vec::new(),
 
@@ -226,7 +230,8 @@ impl Board {
                 self.cells[y] = self.cells[y - 1];
             }
 
-            self.cells[0] = [Cell::Empty; 20];
+            self.cells[0] = [Cell::Empty; BOARD_WIDTHx
+            ];
         }
     }
 
