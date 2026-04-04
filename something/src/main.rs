@@ -15,7 +15,7 @@ enum Cell {
 
 #[derive(Copy, Clone, PartialEq)]
 enum Move {
-    Left, Right, Down, Crash, RotateClockwise, RotateCounterClockwise
+    Left, Right, Down, Crash, RotateClockwise, RotateCounterClockwise, Invalid
 }
 
 
@@ -51,14 +51,12 @@ use std::time::Duration;
 
 fn get_move() -> Option<Move> {
 
-    let mut last_move = None;
-
-    while event::poll(Duration::from_secs(0)).unwrap() {
+    if event::poll(Duration::from_secs(0)).unwrap() {
 
         if let Event::Key(key_event) = event::read().unwrap() {
 
             if key_event.kind == KeyEventKind::Press {
-                last_move = match key_event.code {
+                return match key_event.code {
                     KeyCode::Char('x') => Some(Move::Crash),
                     KeyCode::Char('s') => Some(Move::Down),
                     KeyCode::Char('d') => Some(Move::Right),
@@ -69,14 +67,14 @@ fn get_move() -> Option<Move> {
                     KeyCode::Left => Some(Move::Left),
                     KeyCode::Right => Some(Move::Right),
                     KeyCode::Down => Some(Move::Down),
-                    _ => last_move,
+                    _ => Some(Move::Invalid),
                 };
 
             }
         }
     }
 
-    last_move
+    None
 }
 
 
@@ -107,6 +105,7 @@ impl Board {
 
         while self.is_empty(vx, vy) {
 
+            // todo - hint could be better
             cells_copy[vy as usize][vx as usize] = Cell::Hint;
             vy += 1;
 
@@ -193,6 +192,8 @@ impl Board {
     }
 
     fn rotate(&mut self, clockwise: bool) {
+
+        // todo - could be better
 
         let px = self.pivot.x as i32;
         let py = self.pivot.y as i32;
@@ -310,26 +311,22 @@ fn main() {
         loop {
             wait(200);
 
-            // Lock the mutex to increment the value
             let mut num = timer_ticks.lock().unwrap();
             *num += 1;
-            // The lock is automatically released when 'num' goes out of scope
+
         }
     });
 
     loop {
 
-        // thread::sleep(Duration::from_millis(100));
-        // wait(200);
 
         let mut dirty = false;
 
         if board.is_falling {
 
-            let mov = get_move();
 
-            if mov.is_some() {
-                match mov.unwrap() {
+            while let Some(mov) = get_move() {
+                match mov {
                     Move::Left => {board.move_falling_if_empty(-1, 0); }
                     Move::Right => {board.move_falling_if_empty(1, 0); }
                     Move::Down => board.fall(),
@@ -342,25 +339,23 @@ fn main() {
 
                     Move::RotateClockwise => board.rotate(true),
                     Move::RotateCounterClockwise => board.rotate(false),
+                    _ => {}
 
-                    // _ => {  }
                 }
 
                 dirty = true;
             }
-            else {
-
-                let mut num_ticks = ticks.lock().unwrap();
-
-                while *num_ticks > 0 {
-                    board.fall();
-                    dirty = true;
-
-                    *num_ticks -= 1;
-                }
 
 
+            let mut num_ticks = ticks.lock().unwrap();
+
+            while *num_ticks > 0 {
+                board.fall();
+                dirty = true;
+
+                *num_ticks -= 1;
             }
+
 
             if dirty {
                 board.print_board();
