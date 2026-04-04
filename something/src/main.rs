@@ -2,7 +2,7 @@ use std::cmp::PartialEq;
 use std::env::join_paths;
 use std::{io, thread};
 use std::io::Write;
-
+use std::sync::{Arc, Mutex};
 use rand::Rng;
 
 #[derive(Copy, Clone, PartialEq)]
@@ -302,10 +302,27 @@ fn main() {
 
     board.print_board();
 
+    let ticks = Arc::new(Mutex::new(0));
+
+    let timer_ticks = Arc::clone(&ticks);
+
+    thread::spawn(move || {
+        loop {
+            wait(200);
+
+            // Lock the mutex to increment the value
+            let mut num = timer_ticks.lock().unwrap();
+            *num += 1;
+            // The lock is automatically released when 'num' goes out of scope
+        }
+    });
+
     loop {
 
         // thread::sleep(Duration::from_millis(100));
-        wait(200);
+        // wait(200);
+
+        let mut dirty = false;
 
         if board.is_falling {
 
@@ -328,12 +345,26 @@ fn main() {
 
                     // _ => {  }
                 }
+
+                dirty = true;
             }
             else {
-                board.fall()
+
+                let mut num_ticks = ticks.lock().unwrap();
+
+                while *num_ticks > 0 {
+                    board.fall();
+                    dirty = true;
+
+                    *num_ticks -= 1;
+                }
+
+
             }
 
-            board.print_board();
+            if dirty {
+                board.print_board();
+            }
 
         }
 
@@ -349,6 +380,9 @@ fn main() {
             wait(400);
 
             board.is_falling = true;
+
+            let mut num = ticks.lock().unwrap();
+            *num = 0;
 
         }
 
