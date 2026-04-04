@@ -46,26 +46,30 @@ fn clear_terminal() {
 
 }
 
-fn get_move() -> Move {
-    let mut input = String::new();
+use crossterm::event::{self, KeyCode, KeyEvent, Event};
+use std::time::Duration;
 
-    io::stdin().read_line(&mut input).expect("Failed to read line");
+fn get_move() -> Option<Move> {
 
-    match input.trim().to_lowercase().as_str() {
-        "x" => Move::Crash,
-        "s" => Move::Down,
-        "d" => Move::Right,
-        "a" => Move::Left,
-        "q" => Move::RotateCounterClockwise,
-        "w" => Move::RotateClockwise,
+    if event::poll(Duration::from_millis(10)).unwrap() {
 
-        _ => {
-            print!("Unknown key, try again: ");
-            io::stdout().flush().unwrap();
-            get_move()
+        if let Event::Key(KeyEvent { code, .. }) = event::read().unwrap() {
+            return match code {
+                KeyCode::Char('x') => Some(Move::Crash),
+                KeyCode::Char('s') => Some(Move::Down),
+                KeyCode::Char('d') => Some(Move::Right),
+                KeyCode::Char('a') => Some(Move::Left),
+                KeyCode::Char('q') => Some(Move::RotateCounterClockwise),
+                KeyCode::Char('w') => Some(Move::RotateClockwise),
+
+                KeyCode::Left => Some(Move::Left),
+                KeyCode::Right => Some(Move::Right),
+                KeyCode::Down => Some(Move::Down),
+                _ => None,
+            };
         }
     }
-
+    None
 }
 
 
@@ -230,7 +234,7 @@ impl Board {
                 self.cells[y] = self.cells[y - 1];
             }
 
-            self.cells[0] = [Cell::Empty; BOARD_WIDTHx
+            self.cells[0] = [Cell::Empty; BOARD_WIDTH
             ];
         }
     }
@@ -286,21 +290,23 @@ fn main() {
 
             let mov = get_move();
 
-            match mov {
-                Move::Left => {board.move_falling_if_empty(-1, 0); }
-                Move::Right => {board.move_falling_if_empty(1, 0); }
-                Move::Down => board.fall(),
-                Move::Crash => {
+            if mov.is_some() {
+                match mov.unwrap() {
+                    Move::Left => {board.move_falling_if_empty(-1, 0); }
+                    Move::Right => {board.move_falling_if_empty(1, 0); }
+                    Move::Down => board.fall(),
+                    Move::Crash => {
 
-                    while board.is_falling {
-                        board.fall();
+                        while board.is_falling {
+                            board.fall();
+                        }
                     }
+
+                    Move::RotateClockwise => board.rotate(true),
+                    Move::RotateCounterClockwise => board.rotate(false)
                 }
 
-                Move::RotateClockwise => board.rotate(true),
-                Move::RotateCounterClockwise => board.rotate(false)
             }
-
 
             board.print_board();
 
